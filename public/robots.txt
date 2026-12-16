@@ -3,4 +3,4 @@ Allow: /
 Disallow: /dashboard/
 Disallow: /login
 
-Sitemap: https://www.cambridgeshirebuildingservices.co.uk/sitemap.xml
+Sitemap: https://cambridgeshirebuildingservices.com/sitemap.xml

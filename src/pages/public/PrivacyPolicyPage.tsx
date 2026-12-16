@@ -10,8 +10,8 @@ export function PrivacyPolicyPage() {
         <>
           <p className="text-charcoal-700 leading-relaxed font-body mb-4">
             Welcome to Cambridgeshire Building Services (&ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;). We are committed to protecting your personal information and your privacy. This Privacy Policy details how we collect, use, store, and disclose your personal data when you visit our website (
-            <a href="https://www.cambridgeshirebuildingservices.co.uk" className="text-navy-800 hover:text-gold-500 transition-colors font-medium">
-              www.cambridgeshirebuildingservices.co.uk
+            <a href="https://cambridgeshirebuildingservices.com" className="text-navy-800 hover:text-gold-500 transition-colors font-medium">
+              cambridgeshirebuildingservices.com
             </a>
             ) or when you engage with us to receive building, renovation, or property maintenance services.
           </p>

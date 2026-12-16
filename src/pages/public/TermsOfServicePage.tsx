@@ -10,8 +10,8 @@ export function TermsOfServicePage() {
         <>
           <p className="text-charcoal-700 leading-relaxed font-body mb-4">
             Welcome to Cambridgeshire Building Services. By accessing and using our website (
-            <a href="https://www.cambridgeshirebuildingservices.co.uk" className="text-navy-800 hover:text-gold-500 transition-colors font-medium">
-              www.cambridgeshirebuildingservices.co.uk
+            <a href="https://cambridgeshirebuildingservices.com" className="text-navy-800 hover:text-gold-500 transition-colors font-medium">
+              cambridgeshirebuildingservices.com
             </a>
             ) and our services, you agree to comply with and be bound by the following Terms of Service.
           </p>
