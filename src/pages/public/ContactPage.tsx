@@ -69,7 +69,7 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 async function uploadAttachment(file: File): Promise<string> {
   const ext = file.name.split('.').pop();
   const filename = `consultations/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const { error } = await supabase.storage.from('consultations').upload(filename, file, { cacheControl: '3600', upsert: true });
+  const { error } = await supabase.storage.from('consultations').upload(filename, file, { cacheControl: '3600', upsert: false });
   if (error) throw error;
   return filename;
 }
