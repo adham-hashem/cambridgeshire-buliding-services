@@ -1,4 +1,4 @@
-import { Helmet } from 'react-helmet-async';
+import { Seo } from '../../components/Seo';
 
 export function TermsOfServicePage() {
   const lastUpdated = 'July 20, 2026';
@@ -10,7 +10,7 @@ export function TermsOfServicePage() {
         <>
           <p className="text-charcoal-700 leading-relaxed font-body mb-4">
             Welcome to Cambridgeshire Building Services. By accessing and using our website (
-            <a href="https://cambridgeshirebuildingservices.com" className="text-navy-800 hover:text-gold-500 transition-colors font-medium">
+            <a href="https://www.cambridgeshirebuildingservices.com" className="text-navy-800 hover:text-gold-500 transition-colors font-medium">
               cambridgeshirebuildingservices.com
             </a>
             ) and our services, you agree to comply with and be bound by the following Terms of Service.
@@ -104,15 +104,12 @@ export function TermsOfServicePage() {
 
   return (
     <div className="bg-cream-50 min-h-screen">
-      <Helmet>
-        <title>Terms of Service | Cambridgeshire Building Services</title>
-        <meta name="description" content="Terms of Service for Cambridgeshire Building Services. Learn about our website terms, quotations, and legal agreements." />
-      </Helmet>
+      <Seo title="Terms of Service | Cambridgeshire Building Services" description="Terms of Service for Cambridgeshire Building Services. Learn about our website terms, quotations, and legal agreements." path="/terms" />
 
       {/* Hero */}
       <section className="relative min-h-[35vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
-          <img src="https://images.pexels.com/photos/279607/pexels-photo-279607.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Terms of Service banner" className="w-full h-full object-cover" />
+          <img src="https://images.pexels.com/photos/279607/pexels-photo-279607.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="" width={1600} height={1067} fetchPriority="high" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-900/50" />
         </div>
         <div className="relative z-10 max-w-4xl mx-auto px-6 md:px-10 text-center space-y-4 pt-16">

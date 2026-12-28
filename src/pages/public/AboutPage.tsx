@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { Seo } from '../../components/Seo';
+import { breadcrumbNode, businessNode } from '../../lib/structuredData';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight, Users, Package, Eye, Clock, Receipt, Smile,
@@ -41,14 +42,16 @@ export function AboutPage() {
 
   return (
     <div className="bg-cream-50">
-      <Helmet>
-        <title>About Us | Cambridgeshire Building Services</title>
-        <meta name="description" content="Learn more about our experienced team of builders, our core values, and why we are Cambridgeshire's premier choice for home improvements." />
-      </Helmet>
+      <Seo 
+        title="About Us | Local Builders in Cambridge"
+        description="Meet Cambridgeshire Building Services: a local building team renovating, repairing and improving homes in Cambridge and across Cambridgeshire."
+        path="/about"
+        jsonLd={[businessNode(), breadcrumbNode([{ name: 'Home', path: '/' }, { name: 'About Us', path: '/about' }])]}
+      />
       {/* Hero */}
       <section className="relative min-h-[45vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
-          <img src="https://images.pexels.com/photos/259588/pexels-photo-259588.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="About us" className="w-full h-full object-cover" />
+          <img src="https://images.pexels.com/photos/259588/pexels-photo-259588.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="About us" width={1600} height={1067} fetchPriority="high" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-900/45" />
         </div>
         <div className="relative z-10 max-w-4xl mx-auto px-6 md:px-10 text-center space-y-5 pt-20">
@@ -95,12 +98,12 @@ export function AboutPage() {
             </div>
             <div className={`grid grid-cols-2 gap-4 ${a.inView ? 'animate-reveal-up' : 'opacity-0'}`} style={{ animationDelay: '200ms' }}>
               <div className="space-y-4">
-                <div className="overflow-hidden h-64"><img src="https://images.pexels.com/photos/2724749/pexels-photo-2724749.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Kitchen" className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" /></div>
-                <div className="overflow-hidden h-40"><img src="https://images.pexels.com/photos/279607/pexels-photo-279607.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Tiling" className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" /></div>
+                <div className="overflow-hidden h-64"><img src="https://images.pexels.com/photos/2724749/pexels-photo-2724749.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Kitchen" width={600} height={400} loading="lazy" className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" /></div>
+                <div className="overflow-hidden h-40"><img src="https://images.pexels.com/photos/279607/pexels-photo-279607.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Tiling" width={600} height={400} loading="lazy" className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" /></div>
               </div>
               <div className="space-y-4 pt-12">
-                <div className="overflow-hidden h-40"><img src="https://images.pexels.com/photos/6585757/pexels-photo-6585757.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Bathroom" className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" /></div>
-                <div className="overflow-hidden h-64"><img src="https://images.pexels.com/photos/1072824/pexels-photo-1072824.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Patio" className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" /></div>
+                <div className="overflow-hidden h-40"><img src="https://images.pexels.com/photos/6585757/pexels-photo-6585757.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Bathroom" width={600} height={400} loading="lazy" className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" /></div>
+                <div className="overflow-hidden h-64"><img src="https://images.pexels.com/photos/1072824/pexels-photo-1072824.jpeg?auto=compress&cs=tinysrgb&w=600" alt="Patio" width={600} height={400} loading="lazy" className="w-full h-full object-cover hover:scale-105 transition-transform duration-700" /></div>
               </div>
             </div>
           </div>
@@ -147,7 +150,7 @@ export function AboutPage() {
       {/* CTA */}
       <section ref={c.ref} className="relative py-24 md:py-32 overflow-hidden bg-charcoal-900">
         <div className="absolute inset-0 opacity-[0.07]">
-          <img src="https://images.pexels.com/photos/323552/pexels-photo-323552.jpeg?auto=compress&cs=tinysrgb&w=1920" alt="" className="w-full h-full object-cover" />
+          <img src="/home-1280.webp" alt="" width={1280} height={720} loading="lazy" className="w-full h-full object-cover" />
         </div>
         <div className="max-w-3xl mx-auto px-6 md:px-10 text-center relative z-10 space-y-6">
           <h2 className="text-3xl md:text-4xl font-light font-display text-white tracking-tight">Let's Build Something Together</h2>
@@ -157,7 +160,7 @@ export function AboutPage() {
               Get Free Quote <ArrowRight size={14} />
             </Link>
             <a href="tel:07383608438" className="inline-flex items-center gap-2 px-8 py-3.5 bg-transparent text-white/70 font-medium text-[11px] tracking-[0.2em] uppercase border border-white/20 hover:border-white/40 hover:text-white transition-all duration-300 font-body">
-              <Phone size={14} /> 07383608438
+              <Phone size={14} /> Call Now 07383608438
             </a>
           </div>
         </div>

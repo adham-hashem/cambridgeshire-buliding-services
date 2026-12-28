@@ -1,4 +1,4 @@
-import { Helmet } from 'react-helmet-async';
+import { Seo } from '../../components/Seo';
 
 export function PrivacyPolicyPage() {
   const lastUpdated = 'July 20, 2026';
@@ -10,7 +10,7 @@ export function PrivacyPolicyPage() {
         <>
           <p className="text-charcoal-700 leading-relaxed font-body mb-4">
             Welcome to Cambridgeshire Building Services (&ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;). We are committed to protecting your personal information and your privacy. This Privacy Policy details how we collect, use, store, and disclose your personal data when you visit our website (
-            <a href="https://cambridgeshirebuildingservices.com" className="text-navy-800 hover:text-gold-500 transition-colors font-medium">
+            <a href="https://www.cambridgeshirebuildingservices.com" className="text-navy-800 hover:text-gold-500 transition-colors font-medium">
               cambridgeshirebuildingservices.com
             </a>
             ) or when you engage with us to receive building, renovation, or property maintenance services.
@@ -138,15 +138,12 @@ export function PrivacyPolicyPage() {
 
   return (
     <div className="bg-cream-50 min-h-screen">
-      <Helmet>
-        <title>Privacy Policy | Cambridgeshire Building Services</title>
-        <meta name="description" content="Privacy Policy for Cambridgeshire Building Services. Understand how we collect, use, and secure your personal information." />
-      </Helmet>
+      <Seo title="Privacy Policy | Cambridgeshire Building Services" description="Privacy Policy for Cambridgeshire Building Services. Understand how we collect, use, and secure your personal information." path="/privacy" />
 
       {/* Hero */}
       <section className="relative min-h-[35vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
-          <img src="https://images.pexels.com/photos/279607/pexels-photo-279607.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Privacy Policy banner" className="w-full h-full object-cover" />
+          <img src="https://images.pexels.com/photos/279607/pexels-photo-279607.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="" width={1600} height={1067} fetchPriority="high" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-900/50" />
         </div>
         <div className="relative z-10 max-w-4xl mx-auto px-6 md:px-10 text-center space-y-4 pt-16">

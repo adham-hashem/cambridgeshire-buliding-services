@@ -1,7 +1,8 @@
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { HelmetProvider } from 'react-helmet-async';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { HelmetProvider, type HelmetServerState } from 'react-helmet-async';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { useEffect, lazy, Suspense } from 'react';
+import { InitialDataProvider, type InitialData } from './lib/initialData';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -30,6 +31,9 @@ const QuoteSettingsPage = lazy(() => import('./pages/admin/QuoteSettingsPage').t
 // Public website pages
 import { PublicLayout } from './pages/public/PublicLayout';
 import { HomePage } from './pages/public/HomePage';
+const ServicePage = lazy(() => import('./pages/public/ServicePage').then(m => ({ default: m.ServicePage })));
+const ExtraServicePage = lazy(() => import('./pages/public/ServicePage').then(m => ({ default: m.ExtraServicePage })));
+const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 const ServicesPage = lazy(() => import('./pages/public/ServicesPage').then(m => ({ default: m.ServicesPage })));
 const PortfolioPage = lazy(() => import('./pages/public/PortfolioPage').then(m => ({ default: m.PortfolioPage })));
 const AboutPage = lazy(() => import('./pages/public/AboutPage').then(m => ({ default: m.AboutPage })));
@@ -38,15 +42,19 @@ const JournalPage = lazy(() => import('./pages/public/JournalPage').then(m => ({
 const PrivacyPolicyPage = lazy(() => import('./pages/public/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 const TermsOfServicePage = lazy(() => import('./pages/public/TermsOfServicePage').then(m => ({ default: m.TermsOfServicePage })));
 
+function Spinner() {
+  return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f7f8fa]">
+        <div className="w-12 h-12 rounded-full border-4 border-cream-100 border-t-[#b98545] animate-spin" />
+      </div>
+  );
+}
+
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f7f8fa]">
-        <div className="w-12 h-12 rounded-full border-4 border-cream-100 border-t-[#b98545] animate-spin" />
-      </div>
-    );
+    return <Spinner />;
   }
 
   if (!user) {
@@ -59,14 +67,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 function AppRoutes() {
   const { user, loading } = useAuth();
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f7f8fa]">
-        <div className="w-12 h-12 rounded-full border-4 border-cream-100 border-t-[#b98545] animate-spin" />
-      </div>
-    );
-  }
-
+  // Public pages never wait for the session check, so their content shows immediately.
   return (
     <Routes>
       {/* Public Website */}
@@ -79,12 +80,15 @@ function AppRoutes() {
         <Route path="contact" element={<ContactPage />} />
         <Route path="privacy" element={<PrivacyPolicyPage />} />
         <Route path="terms" element={<TermsOfServicePage />} />
+        <Route path="services/:slug" element={<ExtraServicePage />} />
+        <Route path=":slug" element={<ServicePage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Admin (unchanged) */}
       <Route
         path="/login"
-        element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+        element={loading ? <Spinner /> : user ? <Navigate to="/dashboard" replace /> : <LoginPage />}
       />
       <Route
         path="/dashboard/*"
@@ -112,21 +116,22 @@ function AppRoutes() {
   );
 }
 
-function App() {
+interface AppProps {
+  initialData?: InitialData;
+  helmetContext?: { helmet?: HelmetServerState };
+}
+
+function App({ initialData = {}, helmetContext }: AppProps) {
   return (
-    <HelmetProvider>
-      <Router>
+    <HelmetProvider context={helmetContext}>
+      <InitialDataProvider value={initialData}>
         <ScrollToTop />
         <AuthProvider>
-          <Suspense fallback={
-            <div className="min-h-screen flex items-center justify-center bg-[#f7f8fa]">
-              <div className="w-12 h-12 rounded-full border-4 border-cream-100 border-t-[#b98545] animate-spin" />
-            </div>
-          }>
+          <Suspense fallback={<Spinner />}>
             <AppRoutes />
           </Suspense>
         </AuthProvider>
-      </Router>
+      </InitialDataProvider>
     </HelmetProvider>
   );
 }

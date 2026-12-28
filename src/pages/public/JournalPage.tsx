@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { Seo } from '../../components/Seo';
+import { breadcrumbNode, businessNode } from '../../lib/structuredData';
 import { supabase } from '../../lib/supabase';
 import { ArrowRight, Clock, BookOpen } from 'lucide-react';
 import { PremiumModal } from '../../components/PremiumModal';
@@ -36,7 +37,7 @@ const fallbackEntries: JournalEntry[] = [
 ];
 
 export function JournalPage() {
-  const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [entries, setEntries] = useState<JournalEntry[]>(fallbackEntries);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
@@ -46,7 +47,7 @@ export function JournalPage() {
   useEffect(() => {
     const load = async () => {
       const { data } = await supabase.from('garden_journal').select('*').eq('published', true).order('published_at', { ascending: false });
-      setEntries(data && data.length > 0 ? data : fallbackEntries);
+      if (data && data.length > 0) setEntries(data);
     };
     load();
   }, []);
@@ -67,14 +68,16 @@ export function JournalPage() {
 
   return (
     <div className="bg-cream-50">
-      <Helmet>
-        <title>Journal & Inspiration | Cambridgeshire Building Services</title>
-        <meta name="description" content="Read our latest insights, tips, and trends on home renovations, building projects, and interior improvements in Cambridgeshire." />
-      </Helmet>
+      <Seo 
+        title="Home Improvement Journal | Cambridgeshire Building Services"
+        description="Practical ideas on kitchens, bathrooms, flooring, tiling and garage conversions from our building team in Cambridgeshire."
+        path="/journal"
+        jsonLd={[businessNode(), breadcrumbNode([{ name: 'Home', path: '/' }, { name: 'Journal', path: '/journal' }])]}
+      />
       {/* Hero */}
       <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
-          <img src="https://images.pexels.com/photos/2724749/pexels-photo-2724749.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Journal" className="w-full h-full object-cover" />
+          <img src="https://images.pexels.com/photos/2724749/pexels-photo-2724749.jpeg?auto=compress&cs=tinysrgb&w=1600" alt="Journal" width={1600} height={1067} fetchPriority="high" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-900/45" />
         </div>
         <div className="relative z-10 max-w-4xl mx-auto px-5 md:px-8 text-center space-y-5 pt-20">
@@ -109,7 +112,7 @@ export function JournalPage() {
             <div className="group bg-white rounded-2xl border border-charcoal-100 overflow-hidden hover-lift">
               <div className="grid grid-cols-1 md:grid-cols-2">
                 <div className="h-64 md:h-auto overflow-hidden">
-                  <img src={featured.image_url || journalImages[0]} alt={featured.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <img src={featured.image_url || journalImages[0]} alt={featured.title} width={1200} height={800} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                 </div>
                 <div className="p-8 md:p-10 flex flex-col justify-center">
                   <span className="badge-cream text-[10px]">{featured.category}</span>
@@ -136,7 +139,7 @@ export function JournalPage() {
             {rest.map((entry, i) => (
               <div key={entry.id} className={`group bg-cream-50 rounded-2xl border border-charcoal-100 overflow-hidden hover-lift ${grid.inView ? 'animate-reveal-up' : 'opacity-0'}`} style={{ animationDelay: `${i * 80}ms` }}>
                 <div className="h-44 overflow-hidden">
-                  <img src={entry.image_url || journalImages[(i + 1) % journalImages.length]} alt={entry.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                  <img src={entry.image_url || journalImages[(i + 1) % journalImages.length]} alt={entry.title} width={600} height={400} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                 </div>
                 <div className="p-5">
                   <span className="badge-cream text-[10px]">{entry.category}</span>

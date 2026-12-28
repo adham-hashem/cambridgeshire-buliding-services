@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, startTransition, useContext, useEffect, useState } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 
@@ -20,11 +20,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      setUser(session?.user ?? null);
-      setLoading(false);
+      // Low priority, so it never interrupts a public page that is still becoming interactive.
+      startTransition(() => {
+        setUser(session?.user ?? null);
+        setLoading(false);
+      });
 
       const { data: { subscription } } = supabase.auth.onAuthStateChange(
-        (_event, session) => {
+        (event, session) => {
+          if (event === 'INITIAL_SESSION') return; // already handled above
           setUser(session?.user ?? null);
         }
       );

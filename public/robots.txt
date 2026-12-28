@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
-Disallow: /dashboard/
-Disallow: /login
 
-Sitemap: https://cambridgeshirebuildingservices.com/sitemap.xml
+# The dashboard and login are not blocked here on purpose: they require a sign-in and
+# send a "noindex" header, which search engines can only obey if they may read it.
+
+Sitemap: https://www.cambridgeshirebuildingservices.com/sitemap.xml

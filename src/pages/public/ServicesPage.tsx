@@ -1,20 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { Seo } from '../../components/Seo';
+import { breadcrumbNode, businessNode } from '../../lib/structuredData';
+import { CallButton } from '../../components/ContactButtons';
+import { coreServiceFor, pathForServiceRow, type ServiceRow } from '../../data/services';
+import { useInitialData } from '../../lib/initialData';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import {
   ArrowRight,
 } from 'lucide-react';
-
-interface Service {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  slug: string;
-  image_path: string | null;
-  featured: boolean;
-}
 
 function useInView(threshold = 0.1) {
   const ref = useRef<HTMLDivElement>(null);
@@ -44,21 +38,22 @@ const categoryOrder = [
 
 
 export function ServicesPage() {
-  const [services, setServices] = useState<Service[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initial = useInitialData();
+  const [services, setServices] = useState<ServiceRow[]>(initial.services || []);
+  const [loading, setLoading] = useState(!initial.services);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const grid = useInView();
 
   useEffect(() => {
     const load = async () => {
       const { data } = await supabase.from('services').select('*').eq('published', true).order('display_order');
-      setServices(data as Service[] || []);
+      if (data) setServices(data as ServiceRow[]);
       setLoading(false);
     };
     load();
   }, []);
 
-  const grouped = services.reduce<Record<string, Service[]>>((acc, s) => {
+  const grouped = services.reduce<Record<string, ServiceRow[]>>((acc, s) => {
     const cat = s.category || 'Other';
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(s);
@@ -78,25 +73,27 @@ export function ServicesPage() {
 
   return (
     <div className="bg-cream-50">
-      <Helmet>
-        <title>Building Services | Cambridgeshire Home Renovations</title>
-        <meta name="description" content="Explore our wide range of building services including home renovations, kitchens, bathrooms, flooring, tiling, and outdoor improvements across Cambridgeshire." />
-      </Helmet>
+      <Seo 
+        title="Building Services in Cambridge & Cambridgeshire"
+        description="All 24 of our building services in Cambridge and Cambridgeshire: renovations, kitchens, bathrooms, tiling, decorating, doors, windows, driveways and fencing."
+        path="/services"
+        jsonLd={[businessNode(), breadcrumbNode([{ name: 'Home', path: '/' }, { name: 'Services', path: '/services' }])]}
+      />
       {/* Hero */}
       <section className="relative min-h-[50vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
-          <img src="/two images/pro2.webp" alt="Building services" className="w-full h-full object-cover" />
+          <img src="/two images/pro2.webp" alt="Building services" width={736} height={920} fetchPriority="high" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-900/45" />
         </div>
         <div className="relative z-10 max-w-4xl mx-auto px-6 md:px-10 text-center space-y-5 pt-20">
           <span className="inline-block px-4 py-1.5 bg-white/10 backdrop-blur-sm border border-white/15 text-white/80 text-[10px] tracking-[0.25em] uppercase font-body">Our Services</span>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-light font-display text-white tracking-tight">Building Services</h1>
-          <p className="text-white/70 text-base md:text-lg max-w-xl mx-auto font-body leading-relaxed">Complete building, renovation, and property improvement services across Cambridgeshire</p>
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-light font-display text-white tracking-tight">Building Services in Cambridge</h1>
+          <p className="text-white/70 text-base md:text-lg max-w-xl mx-auto font-body leading-relaxed">Renovation, installation, maintenance and home improvement for properties across Cambridgeshire</p>
         </div>
       </section>
 
       {/* Category Filter */}
-      <section className="sticky top-16 md:top-[72px] z-30 bg-white/95 backdrop-blur-lg border-b border-charcoal-200/60">
+      <section className="sticky top-[114px] md:top-[124px] z-30 bg-white/95 backdrop-blur-lg border-b border-charcoal-200/60">
         <div className="max-w-7xl mx-auto px-6 md:px-10 py-4">
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <button
@@ -119,7 +116,7 @@ export function ServicesPage() {
                   }`}
                 >
                   <div className="relative w-4 h-4 rounded-full overflow-hidden shrink-0 bg-white">
-                    <img src={imgSrc} alt={cat} className="absolute inset-0 w-full h-full object-cover object-center scale-[1.35]" />
+                    <img src={imgSrc} alt={cat} width={266} height={266} className="absolute inset-0 w-full h-full object-cover object-center scale-[1.35]" />
                   </div>
                   {cat}
                 </button>
@@ -145,7 +142,7 @@ export function ServicesPage() {
                   <div key={cat}>
                     <div className="flex items-center gap-4 mb-10 md:mb-12">
                       <div className="relative w-16 h-16 shrink-0 rounded-full overflow-hidden border-2 border-charcoal-200 bg-white">
-                        <img src={imgSrc} alt={cat} className="absolute inset-0 w-full h-full object-cover object-center scale-[1.35]" />
+                        <img src={imgSrc} alt={cat} width={266} height={266} className="absolute inset-0 w-full h-full object-cover object-center scale-[1.35]" />
                       </div>
                       <h2 className="text-2xl md:text-3xl font-light font-display tracking-tight">{cat}</h2>
                       <div className="flex-1 h-px bg-charcoal-200/50" />
@@ -178,33 +175,39 @@ export function ServicesPage() {
       {/* CTA */}
       <section className="relative py-24 md:py-32 overflow-hidden bg-charcoal-900">
         <div className="absolute inset-0 opacity-[0.07]">
-          <img src="https://images.pexels.com/photos/323552/pexels-photo-323552.jpeg?auto=compress&cs=tinysrgb&w=1920" alt="" className="w-full h-full object-cover" />
+          <img src="/home-1280.webp" alt="" width={1280} height={720} loading="lazy" className="w-full h-full object-cover" />
         </div>
         <div className="max-w-3xl mx-auto px-6 md:px-10 text-center relative z-10 space-y-6">
           <h2 className="text-3xl md:text-4xl font-light font-display text-white tracking-tight">Ready to Get Started?</h2>
           <p className="text-white/50 font-body text-sm max-w-md mx-auto">Get a free, no-obligation quote for your project today.</p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <Link to="/contact" className="inline-flex items-center gap-2 px-8 py-3.5 bg-navy-800 hover:bg-navy-900 text-white font-medium text-[11px] tracking-[0.2em] uppercase transition-all duration-300 font-body">
             Get Free Quote <ArrowRight size={14} />
           </Link>
+            <CallButton showNumber />
+          </div>
         </div>
       </section>
     </div>
   );
 }
 
-function ServiceCard({ service, index, inView }: { service: Service; index: number; inView: boolean }) {
+function ServiceCard({ service, index, inView }: { service: ServiceRow; index: number; inView: boolean }) {
+  const core = coreServiceFor(service);
+  const path = pathForServiceRow(service);
+  const image = service.image_path ? supabase.storage.from('media').getPublicUrl(service.image_path).data.publicUrl : core ? `/services images/${core.name}.webp` : '/logo.webp';
   return (
     <div className={`group bg-white rounded-2xl border border-charcoal-100 overflow-hidden hover-lift p-6 md:p-8 ${inView ? 'animate-reveal-up' : 'opacity-0'}`} style={{ animationDelay: `${index * 60}ms` }}>
       <div className="relative w-20 h-20 shrink-0 rounded-full overflow-hidden mb-5 border-2 border-charcoal-200 group-hover:border-navy-800 transition-colors duration-300 bg-white">
-        <img src={`/services images/${service.name}.webp`} alt={service.name} className="absolute inset-0 w-full h-full object-cover object-center scale-[1.35]" />
+        <img src={image} alt={service.name} width={80} height={80} loading="lazy" className="absolute inset-0 w-full h-full object-cover object-center scale-[1.35]" />
       </div>
       {service.featured && (
         <span className="inline-block px-2 py-0.5 bg-gold-50 text-gold-700 text-[9px] tracking-widest uppercase font-body font-medium mb-3">Featured</span>
       )}
-      <h3 className="text-xl font-medium font-display mb-1 tracking-tight group-hover:text-navy-900 transition-colors duration-300">{service.name}</h3>
-      <p className="text-charcoal-500 text-sm leading-relaxed font-body mb-4">{service.description}</p>
-      <Link to="/contact" className="text-navy-800 font-medium text-[11px] tracking-widest uppercase font-body inline-flex items-center gap-1.5 hover:gap-2.5 transition-all duration-300">
-        Learn More <ArrowRight size={11} />
+      <h3 className="text-xl font-medium font-display mb-1 tracking-tight group-hover:text-navy-900 transition-colors duration-300"><Link to={path} className="hover:underline">{service.name}</Link></h3>
+      <p className="text-charcoal-500 text-sm leading-relaxed font-body mb-4">{core?.summary || service.description}</p>
+      <Link to={path} className="text-navy-800 font-medium text-[11px] tracking-widest uppercase font-body inline-flex items-center gap-1.5 hover:gap-2.5 transition-all duration-300">
+        Learn More<span className="sr-only"> about {service.name}</span> <ArrowRight size={11} />
       </Link>
     </div>
   );

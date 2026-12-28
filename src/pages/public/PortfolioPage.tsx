@@ -1,24 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { Seo } from '../../components/Seo';
+import { breadcrumbNode, businessNode } from '../../lib/structuredData';
+import { BeforeAfterSlider } from '../../components/BeforeAfterSlider';
+import { CallButton, QuoteButton } from '../../components/ContactButtons';
+import { findServiceBySlug, servicePath } from '../../data/services';
+import { useInitialData } from '../../lib/initialData';
+import { coverImage, displayDate, displayLocation, displayTitle, projectImages, type Project } from '../../lib/projects';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { ArrowRight, MapPin, Calendar, ArrowLeft } from 'lucide-react';
-
-interface Project {
-  id: string;
-  title: string;
-  description: string;
-  short_description: string | null;
-  category: string;
-  location: string | null;
-  completion_date: string | null;
-  cover_image_path: string | null;
-  gallery_paths: string[] | null;
-  before_image_path: string | null;
-  after_image_path: string | null;
-  service_type: string | null;
-  featured: boolean;
-}
 
 function useInView(threshold = 0.1) {
   const ref = useRef<HTMLDivElement>(null);
@@ -41,8 +31,9 @@ const fallbackImages = [
 ];
 
 export function PortfolioPage() {
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initial = useInitialData();
+  const [projects, setProjects] = useState<Project[]>(initial.projects || []);
+  const [loading, setLoading] = useState(!initial.projects);
   const [activeCategory, setActiveCategory] = useState('all');
   const [selected, setSelected] = useState<Project | null>(null);
   const [sliderIndex, setSliderIndex] = useState(0);
@@ -51,13 +42,13 @@ export function PortfolioPage() {
   useEffect(() => {
     const load = async () => {
       const { data } = await supabase.from('projects').select('*').eq('status', 'published').order('created_at', { ascending: false });
-      setProjects(data as Project[] || []);
+      if (data) setProjects(data as Project[]);
       setLoading(false);
     };
     load();
   }, []);
 
-  const categories = ['all', ...Array.from(new Set(projects.map((p) => p.category).filter(Boolean)))];
+  const categories = ['all', ...Array.from(new Set(projects.map((p) => p.category).filter(Boolean) as string[]))];
   const filtered = activeCategory === 'all' ? projects : projects.filter((p) => p.category === activeCategory);
 
   const openProject = (p: Project) => {
@@ -65,12 +56,11 @@ export function PortfolioPage() {
     setSliderIndex(0);
   };
 
-  const galleryImages = selected ? [
-    ...(selected.gallery_paths || []).map((p) => supabase.storage.from('media').getPublicUrl(p).data.publicUrl),
-    selected.cover_image_path ? supabase.storage.from('media').getPublicUrl(selected.cover_image_path).data.publicUrl : null,
-    selected.before_image_path ? supabase.storage.from('media').getPublicUrl(selected.before_image_path).data.publicUrl : null,
-    selected.after_image_path ? supabase.storage.from('media').getPublicUrl(selected.after_image_path).data.publicUrl : null,
-  ].filter(Boolean) as string[] : [];
+  const images = selected ? projectImages(selected) : { before: [], after: [], gallery: [] };
+  const pairs = Math.min(images.before.length, images.after.length);
+  const galleryImages = [...images.gallery, ...images.after.slice(pairs), ...images.before.slice(pairs)];
+  const selectedService = findServiceBySlug(selected?.service_slug);
+  const selectedDate = selected ? displayDate(selected) : '';
 
   if (loading) {
     return (
@@ -82,14 +72,16 @@ export function PortfolioPage() {
 
   return (
     <div className="bg-cream-50">
-      <Helmet>
-        <title>Project Portfolio | Cambridgeshire Building Services</title>
-        <meta name="description" content="View our recent building and renovation projects in Cambridgeshire. See our high-quality workmanship in kitchens, bathrooms, patios, and more." />
-      </Helmet>
+      <Seo 
+        title="Building Projects in Cambridgeshire | Our Recent Work"
+        description="See completed building projects in Cambridge, Ely, Huntingdon, St Neots and Peterborough: bathrooms, kitchens, tiling, windows, doors and garden fencing."
+        path="/portfolio"
+        jsonLd={[businessNode(), breadcrumbNode([{ name: 'Home', path: '/' }, { name: 'Projects', path: '/portfolio' }])]}
+      />
       {/* Hero */}
       <section className="relative min-h-[45vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
-          <img src="/two images/pro.webp" alt="Portfolio" className="w-full h-full object-cover" />
+          <img src="/two images/pro.webp" alt="" width={735} height={918} fetchPriority="high" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-900/45" />
         </div>
         <div className="relative z-10 max-w-4xl mx-auto px-6 md:px-10 text-center space-y-5 pt-20">
@@ -100,7 +92,7 @@ export function PortfolioPage() {
       </section>
 
       {/* Category Filter */}
-      <section className="border-b border-charcoal-200/60 bg-white/95 backdrop-blur-lg sticky top-16 md:top-[72px] z-30">
+      <section className="border-b border-charcoal-200/60 bg-white/95 backdrop-blur-lg sticky top-[114px] md:top-[124px] z-30">
         <div className="max-w-7xl mx-auto px-6 md:px-10 py-4">
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             {categories.map((cat) => (
@@ -123,21 +115,25 @@ export function PortfolioPage() {
         <div className="max-w-7xl mx-auto px-6 md:px-10">
           {filtered.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-              {filtered.map((p, i) => (
-                <div key={p.id} className={`group cursor-pointer ${grid.inView ? 'animate-reveal-up' : 'opacity-100'}`} style={{ animationDelay: `${i * 80}ms` }} onClick={() => openProject(p)}>
+              {filtered.map((p, i) => {
+                const cover = coverImage(p);
+                const date = displayDate(p);
+                return (
+                <div key={p.id} className={`group cursor-pointer ${grid.inView ? 'animate-reveal-up' : 'opacity-100'}`} style={{ animationDelay: `${i * 80}ms` }} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') openProject(p); }} onClick={() => openProject(p)}>
                   <div className="garden-image h-72 overflow-hidden mb-4">
-                    <img src={p.cover_image_path ? supabase.storage.from('media').getPublicUrl(p.cover_image_path).data.publicUrl : fallbackImages[i % 6]} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <img src={cover?.src || fallbackImages[i % 6]} srcSet={cover?.srcSet} sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" alt={cover?.alt || p.title} width={cover?.width || 800} height={cover?.height || 600} loading={i < 3 ? 'eager' : 'lazy'} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
                   </div>
                   <div className="flex items-center gap-3 mb-2">
-                    <span className="badge-cream text-[10px]">{p.category}</span>
+                    {p.category && <span className="badge-cream text-[10px]">{p.category}</span>}
                     {p.featured && <span className="badge-gold text-[10px]">Featured</span>}
                   </div>
-                  <h3 className="text-lg font-light font-display tracking-tight group-hover:text-navy-900 transition-colors duration-300">{p.title}</h3>
-                  {p.location && <p className="text-charcoal-400 text-xs mt-1 font-body flex items-center gap-1"><MapPin size={10} /> {p.location}</p>}
-                  {p.completion_date && <p className="text-charcoal-400 text-xs mt-1 font-body flex items-center gap-1"><Calendar size={10} /> {new Date(p.completion_date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</p>}
+                  <h2 className="text-lg font-light font-display tracking-tight group-hover:text-navy-900 transition-colors duration-300">{displayTitle(p)}</h2>
+                  {p.location && <p className="text-charcoal-400 text-xs mt-1 font-body flex items-center gap-1"><MapPin size={10} /> {displayLocation(p)}</p>}
+                  {date && <p className="text-charcoal-400 text-xs mt-1 font-body flex items-center gap-1"><Calendar size={10} /> {date}</p>}
                   <p className="text-charcoal-500 text-sm mt-3 line-clamp-2 font-body">{p.short_description || p.description}</p>
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="text-center py-20 space-y-4">
@@ -148,25 +144,33 @@ export function PortfolioPage() {
         </div>
       </section>
 
+      <section className="py-20 bg-charcoal-900 text-center px-6 space-y-6">
+        <h2 className="text-3xl md:text-4xl font-light font-display text-white tracking-tight">Planning something similar?</h2>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+          <QuoteButton />
+          <CallButton showNumber />
+        </div>
+      </section>
+
       {/* Project Detail Modal */}
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in" onClick={() => setSelected(null)}>
           <div className="absolute inset-0 bg-charcoal-900/80 backdrop-blur-sm" />
           <div className="relative max-w-5xl w-full max-h-[90vh] overflow-y-auto bg-white rounded-2xl" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setSelected(null)} className="absolute top-4 right-4 z-10 p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-all">
+            <button aria-label="Close project" onClick={() => setSelected(null)} className="absolute top-4 right-4 z-10 p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-all">
               <ArrowLeft size={18} className="text-charcoal-700 rotate-45" />
             </button>
 
             {/* Image Gallery */}
             {galleryImages.length > 0 && (
               <div className="relative h-72 md:h-96 overflow-hidden rounded-t-2xl">
-                <img src={galleryImages[sliderIndex]} alt={selected.title} className="w-full h-full object-cover" />
+                <img src={galleryImages[sliderIndex].src} srcSet={galleryImages[sliderIndex].srcSet} sizes="(min-width: 1024px) 1024px, 100vw" alt={galleryImages[sliderIndex].alt} className="w-full h-full object-cover" />
                 {galleryImages.length > 1 && (
                   <>
-                    <button onClick={() => setSliderIndex((i) => (i - 1 + galleryImages.length) % galleryImages.length)} className="absolute left-4 top-1/2 -translate-y-1/2 p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-all">
+                    <button aria-label="Previous photo" onClick={() => setSliderIndex((i) => (i - 1 + galleryImages.length) % galleryImages.length)} className="absolute left-4 top-1/2 -translate-y-1/2 p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-all">
                       <ArrowLeft size={18} className="text-charcoal-700" />
                     </button>
-                    <button onClick={() => setSliderIndex((i) => (i + 1) % galleryImages.length)} className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-all">
+                    <button aria-label="Next photo" onClick={() => setSliderIndex((i) => (i + 1) % galleryImages.length)} className="absolute right-4 top-1/2 -translate-y-1/2 p-2 bg-white/80 backdrop-blur-sm rounded-full hover:bg-white transition-all">
                       <ArrowRight size={18} className="text-charcoal-700" />
                     </button>
                   </>
@@ -176,34 +180,26 @@ export function PortfolioPage() {
 
             <div className="p-8 md:p-10 space-y-6">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="badge-cream text-[10px]">{selected.category}</span>
+                {selected.category && <span className="badge-cream text-[10px]">{selected.category}</span>}
                 {selected.featured && <span className="badge-gold text-[10px]">Featured</span>}
               </div>
-              <h2 className="text-2xl md:text-3xl font-light font-display tracking-tight">{selected.title}</h2>
+              <h2 className="text-2xl md:text-3xl font-light font-display tracking-tight">{displayTitle(selected)}</h2>
               <div className="flex flex-wrap gap-6 text-sm font-body text-charcoal-500">
-                {selected.location && <span className="flex items-center gap-1.5"><MapPin size={13} /> {selected.location}</span>}
-                {selected.completion_date && <span className="flex items-center gap-1.5"><Calendar size={13} /> {new Date(selected.completion_date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span>}
-                {selected.service_type && <span className="text-navy-800">{selected.service_type}</span>}
+                {selected.location && <span className="flex items-center gap-1.5"><MapPin size={13} /> {displayLocation(selected)}</span>}
+                {selectedDate && <span className="flex items-center gap-1.5"><Calendar size={13} /> {selectedDate}</span>}
+                {selectedService
+                  ? <Link to={servicePath(selectedService.slug)} className="text-navy-800 underline underline-offset-4">{selectedService.name}</Link>
+                  : selected.service_type && <span className="text-navy-800">{selected.service_type}</span>}
               </div>
               {selected.short_description && <p className="text-[#1f2937] font-medium">{selected.short_description}</p>}
-              <p className="text-charcoal-600 font-body leading-relaxed">{selected.description}</p>
+              <p className="text-charcoal-600 font-body leading-relaxed whitespace-pre-line">{selected.description}</p>
 
               {/* Before / After */}
-              {selected.before_image_path && selected.after_image_path && (
-                <div className="grid grid-cols-2 gap-4 pt-4">
-                  <div>
-                    <p className="text-[10px] tracking-widest uppercase font-body text-charcoal-400 mb-2">Before</p>
-                    <img src={supabase.storage.from('media').getPublicUrl(selected.before_image_path).data.publicUrl} alt="Before" className="w-full h-48 object-cover rounded-lg" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] tracking-widest uppercase font-body text-charcoal-400 mb-2">After</p>
-                    <img src={supabase.storage.from('media').getPublicUrl(selected.after_image_path).data.publicUrl} alt="After" className="w-full h-48 object-cover rounded-lg" />
-                  </div>
-                </div>
-              )}
+              {images.before.slice(0, pairs).map((before, i) => <BeforeAfterSlider key={before.path} before={before} after={images.after[i]} />)}
 
-              <div className="pt-6 border-t border-charcoal-100">
-                <Link to="/contact" className="btn-primary inline-flex items-center gap-2 font-body text-sm">Get a Similar Quote <ArrowRight size={14} /></Link>
+              <div className="pt-6 border-t border-charcoal-100 flex flex-wrap items-center gap-4">
+                <Link to="/contact" state={selectedService ? { service: selectedService.name } : undefined} className="btn-primary inline-flex items-center gap-2 font-body text-sm">Get a Similar Quote <ArrowRight size={14} /></Link>
+                <CallButton variant="outlineDark" />
               </div>
             </div>
           </div>

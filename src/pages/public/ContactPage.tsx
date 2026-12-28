@@ -1,6 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { Helmet } from 'react-helmet-async';
-import { Link } from 'react-router-dom';
+import { Seo } from '../../components/Seo';
+import { breadcrumbNode, businessNode } from '../../lib/structuredData';
+import { BUSINESS } from '../../lib/business';
+import { Link, useLocation } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { sendQuoteToTelegram } from '../../lib/telegram';
 import {
@@ -93,7 +95,9 @@ const emptyForm: FormData = {
 };
 
 export function ContactPage() {
-  const [formData, setFormData] = useState<FormData>(emptyForm);
+  const { state } = useLocation() as { state: { service?: string } | null };
+  const requested = state?.service || '';
+  const [formData, setFormData] = useState<FormData>({ ...emptyForm, service_required: requested });
   const [files, setFiles] = useState<File[]>([]);
   const [fileErrors, setFileErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -295,7 +299,7 @@ export function ContactPage() {
               <h2 className="text-2xl md:text-3xl font-bold font-display">Thank You for Your Quote Request</h2>
               <p className="text-charcoal-500 font-body leading-relaxed">We have received your request and will contact you within 24 hours to discuss your project and arrange a site visit if needed.</p>
               <div className="pt-2 space-y-3">
-                <a href="tel:07383608438" className="btn-primary inline-flex items-center gap-2 font-body text-sm px-6 py-3.5">
+                <a href={BUSINESS.phoneHref} className="btn-primary inline-flex items-center gap-2 font-body text-sm px-6 py-3.5">
                   <Phone size={18} /> 07383608438
                 </a>
                 <p className="text-charcoal-400 text-xs font-body">Call us directly if you need an immediate response</p>
@@ -316,19 +320,22 @@ export function ContactPage() {
 
   return (
     <div className="bg-cream-50 min-h-screen">
-      <Helmet>
-        <title>Contact Us & Get a Quote | Cambridgeshire Building Services</title>
-        <meta name="description" content="Get in touch with Cambridgeshire Building Services for a free, no-obligation quote on your next home improvement, renovation, or building project." />
-      </Helmet>
+      <Seo 
+        title="Contact Us for a Free Quote | Cambridgeshire Builders"
+        description="Request a free, no-obligation quote from Cambridgeshire Building Services. Send the form with photos or call 07383608438 to talk about your project."
+        path="/contact"
+        jsonLd={[businessNode(), breadcrumbNode([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }])]}
+      />
       {/* Hero */}
       <section className="relative min-h-[40vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0">
-          <img src="/two images/pro.webp" alt="Get a quote" className="w-full h-full object-cover" />
+          <img src="/two images/pro.webp" alt="" width={735} height={918} fetchPriority="high" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-b from-charcoal-900/50 via-charcoal-900/40 to-cream-50" />
         </div>
-        <div className="relative z-10 max-w-4xl mx-auto px-5 md:px-8 text-center space-y-4 pt-20 pb-8">
+        <div className="relative z-10 max-w-4xl mx-auto px-5 md:px-8 text-center space-y-4 pt-36 pb-8">
           <h1 className="text-4xl md:text-5xl font-bold font-display text-white">Get Free Quote</h1>
           <p className="text-white/80 text-lg max-w-xl mx-auto font-body">A simple, fast way to get started on your building project</p>
+          <a href={BUSINESS.phoneHref} className="inline-flex items-center gap-2 px-8 py-3.5 bg-navy-800 hover:bg-navy-900 text-white font-medium text-[11px] tracking-[0.2em] uppercase transition-all duration-300 font-body"><Phone size={14} /> Call Now {BUSINESS.phone}</a>
         </div>
       </section>
 
@@ -372,7 +379,7 @@ export function ContactPage() {
                     <label className="block text-charcoal-700 font-medium mb-1.5 text-sm font-body">Select Service <span className="text-red-500">*</span></label>
                     <select value={formData.service_required} onChange={(e) => update('service_required', e.target.value)} className="input-field cursor-pointer">
                       <option value="">Choose a service...</option>
-                      {services.map((s) => (
+                      {(requested && !services.includes(requested) ? [requested, ...services] : services).map((s) => (
                         <option key={s} value={s}>{s}</option>
                       ))}
                     </select>
@@ -494,7 +501,7 @@ export function ContactPage() {
               <div className="bg-white rounded-2xl border border-charcoal-100 p-6 space-y-5">
                 <h3 className="text-lg font-bold font-display">Contact Information</h3>
                 <div className="space-y-4">
-                  <a href="tel:07383608438" className="flex items-center gap-3 group">
+                  <a href={BUSINESS.phoneHref} className="flex items-center gap-3 group">
                     <div className="w-10 h-10 rounded-lg bg-navy-50 flex items-center justify-center flex-shrink-0">
                       <Phone size={16} className="text-navy-800" />
                     </div>
@@ -508,9 +515,9 @@ export function ContactPage() {
                     <div className="w-10 h-10 rounded-lg bg-navy-50 flex items-center justify-center flex-shrink-0">
                       <MailIcon size={16} className="text-navy-800" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-charcoal-400 text-xs font-body">Email</p>
-                      <p className="text-charcoal-800 font-medium text-sm font-body group-hover:text-navy-800 transition-colors">cambridgeshirebuildingservices@gmail.com</p>
+                      <p className="text-charcoal-800 font-medium text-sm font-body group-hover:text-navy-800 transition-colors break-words">cambridgeshirebuildingservices@gmail.com</p>
                     </div>
                   </a>
 
@@ -529,7 +536,7 @@ export function ContactPage() {
                     </div>
                     <div>
                       <p className="text-charcoal-400 text-xs font-body">Business Hours</p>
-                      <p className="text-charcoal-800 font-medium text-sm font-body">Whole the week</p>
+                      <p className="text-charcoal-800 font-medium text-sm font-body">{BUSINESS.hours}</p>
                     </div>
                   </div>
                 </div>
@@ -538,7 +545,7 @@ export function ContactPage() {
               {/* Google Review Card */}
               <div className="bg-white rounded-2xl border border-charcoal-100 p-8 text-center space-y-4 hover:border-gold-500/30 transition-colors group">
                 <div className="w-16 h-16 bg-cream-50 rounded-full flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform">
-                  <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" className="w-8 h-8" />
+                  <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" width={32} height={32} loading="lazy" className="w-8 h-8" />
                 </div>
                 <h3 className="text-lg font-bold font-display text-navy-800">Review Us on Google</h3>
                 <div className="flex justify-center text-yellow-400 gap-1 my-2">
@@ -551,7 +558,7 @@ export function ContactPage() {
                 <p className="text-charcoal-500 text-sm font-body mb-6">
                   Happy with our service? We'd love to hear your feedback on our Google Business page.
                 </p>
-                <a href="https://g.page/r/Cf4dGoWN_wn0EAE/review" target="_blank" rel="noreferrer" className="btn-primary w-full justify-center">
+                <a href="https://g.page/r/Cf4dGoWN_wn0EAE/review" target="_blank" rel="noreferrer" className="btn-primary flex w-full justify-center">
                   Leave a Review
                 </a>
               </div>

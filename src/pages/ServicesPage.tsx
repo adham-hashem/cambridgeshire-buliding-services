@@ -2,6 +2,9 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import { Edit2, Trash2, Plus, Check, Search, Filter, Upload, X, Eye, EyeOff, Star } from 'lucide-react';
 import { PremiumModal } from '../components/PremiumModal';
+import { coreServiceFor, pathForServiceRow } from '../data/services';
+import { slugify } from '../lib/imageOptimiser';
+import { requestSiteRefresh } from '../lib/projects';
 
 interface Service {
   id: string;
@@ -120,7 +123,7 @@ export function ServicesPage() {
       category: formData.category || null,
       image_path: formData.image_path || null,
       published: formData.published,
-      slug: formData.slug || formData.name.toLowerCase().replace(/\s+/g, '-'),
+      slug: formData.slug || slugify(formData.name),
       seo_title: formData.seo_title || null,
       seo_description: formData.seo_description || null,
     };
@@ -131,6 +134,7 @@ export function ServicesPage() {
       } else {
         await supabase.from('services').insert({ ...payload, created_by: user.user?.id });
       }
+      requestSiteRefresh();
       loadServices();
       resetForm();
     } catch (error) {
@@ -139,10 +143,13 @@ export function ServicesPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Delete this service?')) {
+    const service = services.find((s) => s.id === id);
+    const page = service && coreServiceFor(service) ? ' Its page will stay online. To take the page down, unpublish the service instead.' : '';
+    if (confirm(`Delete this service?${page}`)) {
       try {
         await supabase.from('services').delete().eq('id', id);
-        loadServices();
+        requestSiteRefresh();
+      loadServices();
       } catch (error) {
         console.error('Failed to delete service:', error);
       }
@@ -152,6 +159,7 @@ export function ServicesPage() {
   const togglePublish = async (service: Service) => {
     try {
       await supabase.from('services').update({ published: !service.published }).eq('id', service.id);
+      requestSiteRefresh();
       loadServices();
     } catch (error) {
       console.error('Failed to toggle publish:', error);
@@ -161,6 +169,7 @@ export function ServicesPage() {
   const toggleFeatured = async (service: Service) => {
     try {
       await supabase.from('services').update({ featured: !service.featured }).eq('id', service.id);
+      requestSiteRefresh();
       loadServices();
     } catch (error) {
       console.error('Failed to toggle featured:', error);
@@ -276,7 +285,8 @@ export function ServicesPage() {
                   </button>
                 </div>
               </div>
-              <p className="text-[#6b7280] text-sm mb-4 line-clamp-2">{service.description}</p>
+              <p className="text-[#6b7280] text-sm mb-2 line-clamp-2">{service.description}</p>
+              <a href={pathForServiceRow(service)} target="_blank" rel="noreferrer" className="block text-[#9b6d35] text-sm mb-4 hover:underline break-all">{pathForServiceRow(service)}</a>
               <div className="flex flex-wrap items-center gap-2 pt-4 border-t border-charcoal-200">
                 {service.category && <span className="badge badge-primary">{service.category}</span>}
                 {service.featured && <span className="badge badge-gold">Featured</span>}
@@ -356,11 +366,11 @@ export function ServicesPage() {
 
           <div>
             <label className="block text-[#1f2937] font-semibold mb-2">SEO Title</label>
-            <input type="text" value={formData.seo_title} onChange={(e) => setFormData({ ...formData, seo_title: e.target.value })} className="input-premium" />
+            <input type="text" value={formData.seo_title} onChange={(e) => setFormData({ ...formData, seo_title: e.target.value })} className="input-premium" placeholder="Leave blank to use the built-in title" />
           </div>
           <div>
             <label className="block text-[#1f2937] font-semibold mb-2">SEO Description</label>
-            <textarea value={formData.seo_description} onChange={(e) => setFormData({ ...formData, seo_description: e.target.value })} className="textarea-premium h-20" />
+            <textarea value={formData.seo_description} onChange={(e) => setFormData({ ...formData, seo_description: e.target.value })} className="textarea-premium h-20" placeholder="Leave blank to use the built-in description" />
           </div>
 
           <div className="flex gap-4 pt-6 border-t border-charcoal-200">

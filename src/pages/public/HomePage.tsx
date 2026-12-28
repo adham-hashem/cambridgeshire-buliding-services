@@ -1,21 +1,24 @@
 import { useState, useEffect, useRef } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { Seo } from '../../components/Seo';
+import { CallButton, QuoteButton } from '../../components/ContactButtons';
+import { CATEGORY_ORDER, SERVICES, coreServiceFor, pathForServiceRow, servicePath, type ServiceRow } from '../../data/services';
+import { BUSINESS, SERVICE_AREAS } from '../../lib/business';
+import { useInitialData } from '../../lib/initialData';
+import { coverImage, displayLocation, displayTitle, type Project } from '../../lib/projects';
+import { businessNode, websiteNode } from '../../lib/structuredData';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, ChevronRight, ChevronDown, Shield, FileText, Award,
+  ArrowRight, ChevronDown, Shield, FileText, Award,
   Building, MapPin, Users, Package, Eye, Clock, Receipt, Smile,
   Phone, Hammer, CheckCircle2,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
-interface Service { id: string; name: string; description: string; category: string; slug: string; }
-interface Project { id: string; title: string; category: string; description: string; location: string; cover_image_path: string | null; }
 interface JournalEntry { id: string; title: string; slug: string; category: string; excerpt: string; featured_image_path: string | null; content: string; }
-interface TrustItem { id: string; label: string; icon: string; }
-interface WhyChooseItem { id: string; title: string; description: string; icon: string; }
 
 function useCountUp(end: number, duration = 2000, start = 0) {
-  const [count, setCount] = useState(start);
+  // The real figure is in the HTML; the count-up only plays once the section scrolls into view.
+  const [count, setCount] = useState(end);
   const ref = useRef<HTMLDivElement>(null);
   const started = useRef(false);
   useEffect(() => {
@@ -72,11 +75,10 @@ const fallbackProjectImages = [
 ];
 
 export function HomePage() {
-  const [services, setServices] = useState<Service[]>([]);
-  const [projects, setProjects] = useState<Project[]>([]);
+  const initial = useInitialData();
+  const [services, setServices] = useState<ServiceRow[]>(initial.services || []);
+  const [projects, setProjects] = useState<Project[]>(initial.projects || []);
   const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
-  const [trustItems, setTrustItems] = useState<TrustItem[]>([]);
-  const [whyChooseItems, setWhyChooseItems] = useState<WhyChooseItem[]>([]);
 
   const s1 = useCountUp(15, 2000);
   const s2 = useCountUp(500, 2000);
@@ -90,32 +92,27 @@ export function HomePage() {
 
   useEffect(() => {
     const load = async () => {
-      const [sr, pr, jr, tt, wc] = await Promise.all([
+      const [sr, pr, jr] = await Promise.all([
         supabase.from('services').select('*').eq('published', true).order('display_order').limit(8),
         supabase.from('projects').select('*').eq('status', 'published').order('created_at', { ascending: false }).limit(4),
         supabase.from('garden_journal').select('*').eq('published', true).order('published_at', { ascending: false }).limit(3),
-        supabase.from('trust_items').select('*').eq('published', true).order('display_order'),
-        supabase.from('why_choose_us').select('*').eq('published', true).order('display_order'),
       ]);
-      setServices(sr.data as Service[] || []);
-      setProjects(pr.data as Project[] || []);
+      if (sr.data) setServices(sr.data as ServiceRow[]);
+      if (pr.data) setProjects(pr.data as Project[]);
       setJournalEntries(jr.data as JournalEntry[] || []);
-      setTrustItems(tt.data as TrustItem[] || []);
-      setWhyChooseItems(wc.data as WhyChooseItem[] || []);
     };
     load();
   }, []);
 
-  const defaultTrust = [
+  const trust = [
     { id: '1', label: 'Fully Insured', icon: 'shield' },
     { id: '2', label: 'Free Quotes', icon: 'file-text' },
     { id: '3', label: 'Professional Workmanship', icon: 'award' },
     { id: '4', label: 'Residential & Commercial', icon: 'building' },
     { id: '5', label: 'Serving Cambridgeshire', icon: 'map-pin' },
   ];
-  const trust = trustItems.length > 0 ? trustItems : defaultTrust;
 
-  const defaultWhy = [
+  const whyItems = [
     { id: '1', title: 'Experienced Team', description: 'Our skilled tradespeople have years of hands-on experience across every type of building project.', icon: 'users' },
     { id: '2', title: 'High Quality Workmanship', description: 'We source premium materials and execute every detail with precision for long-lasting results.', icon: 'package' },
     { id: '3', title: 'Attention to Detail', description: 'Every cut, every tile, every finish is executed with precision and care for a flawless result.', icon: 'eye' },
@@ -123,7 +120,6 @@ export function HomePage() {
     { id: '5', title: 'Transparent Pricing', description: 'Clear, detailed quotes with no hidden costs. You know exactly what you are paying for.', icon: 'receipt' },
     { id: '6', title: 'Customer Satisfaction', description: 'Our reputation is built on happy customers. We do not finish until you are delighted.', icon: 'smile' },
   ];
-  const whyItems = whyChooseItems.length > 0 ? whyChooseItems : defaultWhy;
 
   const steps = [
     { icon: Phone, title: 'Get in Touch', desc: 'Call us or request a free quote online' },
@@ -135,17 +131,19 @@ export function HomePage() {
 
   return (
     <div className="bg-cream-50">
-      <Helmet>
-        <title>Cambridgeshire Building Services | Premium Home Renovations</title>
-        <meta name="description" content="Expert building, renovations, kitchen & bathroom installations, and property maintenance across Cambridgeshire. Get a free quote today." />
-        <meta property="og:title" content="Cambridgeshire Building Services | Premium Home Renovations" />
-        <meta property="og:description" content="Expert building, renovations, kitchen & bathroom installations, and property maintenance across Cambridgeshire." />
-      </Helmet>
+      <Seo 
+        title="Builders in Cambridge & Cambridgeshire | Building Services"
+        description="Professional builders in Cambridge and across Cambridgeshire. Home renovations, kitchens, bathrooms, tiling, driveways and property maintenance. Call today for a free quote."
+        path="/"
+        jsonLd={[businessNode(), websiteNode()]}
+      />
       {/* ===== HERO ===== */}
       <section className="relative h-screen flex items-end overflow-hidden">
         <div className="absolute inset-0">
           <img
             src="/home.webp"
+            srcSet="/home-768.webp 768w, /home-1280.webp 1280w, /home.webp 1920w"
+            sizes="100vw"
             alt="Luxury renovated kitchen interior with marble flooring and premium finishes"
             width={1920}
             height={1080}
@@ -164,20 +162,16 @@ export function HomePage() {
             </div>
 
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-light font-display text-white leading-[1.1] tracking-tight animate-reveal-up" style={{ animationDelay: '200ms' }}>
-              Building, Renovating<br />& Improving Homes<br />Across Cambridgeshire
+              Professional Builders<br />in Cambridge &<br />Cambridgeshire
             </h1>
 
             <p className="text-white/70 text-base md:text-lg leading-relaxed font-body max-w-xl animate-reveal-up" style={{ animationDelay: '400ms' }}>
-              Professional building, renovation, home improvement and property maintenance services delivered with exceptional workmanship across Cambridgeshire.
+              Home renovation, kitchens, bathrooms, tiling, driveways and property maintenance, carried out by one local team from first visit to final clean-up.
             </p>
 
             <div className="flex flex-col sm:flex-row items-start gap-4 pt-2 animate-reveal-up" style={{ animationDelay: '600ms' }}>
-              <Link to="/contact" className="px-8 py-3.5 bg-navy-800 hover:bg-navy-900 text-white font-medium text-[11px] tracking-[0.2em] uppercase hover:shadow-lg transition-all duration-300 font-body inline-flex items-center gap-2">
-                Get Free Quote <ArrowRight size={14} />
-              </Link>
-              <Link to="/portfolio" className="px-8 py-3.5 bg-transparent text-white/80 font-medium text-[11px] tracking-[0.2em] uppercase border border-white/25 hover:border-white/50 hover:text-white transition-all duration-300 font-body inline-flex items-center gap-2">
-                View Our Projects <ChevronRight size={14} />
-              </Link>
+              <QuoteButton />
+              <CallButton />
             </div>
           </div>
         </div>
@@ -194,18 +188,19 @@ export function HomePage() {
             <div className="lg:col-span-4 space-y-4">
               <span className="badge-navy">Our Services</span>
               <h2 className="text-3xl md:text-4xl font-light font-display tracking-tight leading-tight">
-                Complete Building<br />Solutions
+                Building Services in Cambridge<br />& Cambridgeshire
               </h2>
             </div>
             <div className="lg:col-span-8 flex items-end">
-              <p className="text-charcoal-500 text-base leading-relaxed font-body max-w-lg">
-                From kitchens and bathrooms to tiling, flooring, driveways and complete property improvements — we offer a full range of professional building services delivered to the highest standard.
+              <p className="text-charcoal-500 text-base leading-relaxed font-body max-w-2xl">
+                Most home improvements need more than one trade. As general builders we bring them together, so a new bathroom, a <Link to="/garage-conversion-cambridge" className="text-navy-800 underline underline-offset-4">garage conversion</Link> or a list of repairs before a sale can be planned, priced and completed by one team. Choose a service to see what is involved, how we work and the questions customers ask us.
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-charcoal-200/50">
             {services.map((service, i) => {
+              const path = pathForServiceRow(service);
               return (
                 <div key={service.id} className={`group bg-cream-50 p-8 md:p-10 hover:bg-white transition-all duration-500 ${servicesView.inView ? 'animate-reveal-up' : 'opacity-0'}`} style={{ animationDelay: `${i * 80}ms` }}>
                   <div className="relative w-20 h-20 shrink-0 rounded-full overflow-hidden mb-6 border-2 border-charcoal-200 group-hover:border-navy-800 transition-colors duration-300 bg-white">
@@ -219,15 +214,29 @@ export function HomePage() {
                     />
                   </div>
                   <h3 className="text-xl font-medium font-display mb-3 tracking-tight group-hover:text-navy-900 transition-colors duration-300">
-                    <Link to="/services" className="hover:underline">{service.name}</Link>
+                    <Link to={path} className="hover:underline">{service.name}</Link>
                   </h3>
-                  <p className="text-charcoal-600 text-sm leading-relaxed font-body">{service.description}</p>
-                  <Link to="/services" className="inline-flex items-center gap-1.5 text-charcoal-900 text-[11px] tracking-widest uppercase font-medium mt-6 font-body hover:gap-2.5 transition-all duration-300">
+                  <p className="text-charcoal-600 text-sm leading-relaxed font-body">{coreServiceFor(service)?.summary || service.description}</p>
+                  <Link to={path} className="inline-flex items-center gap-1.5 text-charcoal-900 text-[11px] tracking-widest uppercase font-medium mt-6 font-body hover:gap-2.5 transition-all duration-300">
                     Learn More<span className="sr-only"> about {service.name}</span> <ArrowRight size={12} />
                   </Link>
                 </div>
               );
             })}
+          </div>
+
+          {/* Every service, so each page is one click from the homepage */}
+          <div className="mt-16 md:mt-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
+            {CATEGORY_ORDER.map((category) => (
+              <div key={category} className="border-t border-charcoal-200 pt-5">
+                <h3 className="text-lg font-medium font-display tracking-tight mb-3">{category}</h3>
+                <ul className="space-y-2">
+                  {SERVICES.filter((s) => s.category === category).map((s) => (
+                    <li key={s.slug}><Link to={servicePath(s.slug)} className="text-charcoal-500 hover:text-navy-800 text-sm font-body transition-colors">{s.name}</Link></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
 
           <div className="text-center mt-14">
@@ -250,24 +259,29 @@ export function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
-            {projects.length > 0 ? projects.map((p, i) => (
+            {projects.length > 0 ? projects.map((p, i) => {
+              const cover = coverImage(p);
+              return (
               <Link to="/portfolio" key={p.id} className={`group block ${portfolioView.inView ? 'animate-reveal-up' : 'opacity-0'}`} style={{ animationDelay: `${i * 100}ms` }}>
                 <div className="garden-image h-72 md:h-96 mb-5 overflow-hidden">
                   <img
-                    src={p.cover_image_path ? supabase.storage.from('media').getPublicUrl(p.cover_image_path).data.publicUrl : fallbackProjectImages[i % 4]}
-                    alt={p.title}
-                    width={800}
-                    height={600}
+                    src={cover?.src || fallbackProjectImages[i % 4]}
+                    srcSet={cover?.srcSet}
+                    sizes="(min-width: 768px) 50vw, 100vw"
+                    alt={cover?.alt || p.title}
+                    width={cover?.width || 800}
+                    height={cover?.height || 600}
                     loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                 </div>
                 <span className="badge-cream text-[10px]">{p.category}</span>
-                <h3 className="text-xl font-light font-display mt-3 tracking-tight group-hover:text-navy-900 transition-colors duration-300">{p.title}</h3>
-                {p.location && <p className="text-charcoal-600 text-xs mt-1 font-body tracking-wider uppercase">{p.location}</p>}
-                <p className="text-charcoal-600 text-sm mt-2 line-clamp-2 font-body leading-relaxed">{p.description}</p>
+                <h3 className="text-xl font-light font-display mt-3 tracking-tight group-hover:text-navy-900 transition-colors duration-300">{displayTitle(p)}</h3>
+                {p.location && <p className="text-charcoal-600 text-xs mt-1 font-body tracking-wider uppercase">{displayLocation(p)}</p>}
+                <p className="text-charcoal-600 text-sm mt-2 line-clamp-2 font-body leading-relaxed">{p.short_description || p.description}</p>
               </Link>
-            )) : (
+              );
+            }) : (
               <p className="text-charcoal-600 font-body text-sm col-span-2 text-center py-12">Projects coming soon. Check back shortly.</p>
             )}
           </div>
@@ -301,13 +315,13 @@ export function HomePage() {
             <div className={`space-y-6 ${aboutView.inView ? 'animate-reveal-up' : 'opacity-0'}`}>
               <span className="badge-navy">About Us</span>
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-light font-display tracking-tight leading-[1.15]">
-                Your Trusted Building<br />Services Company
+                Local Builders for Homes<br />Across Cambridge
               </h2>
               <p className="text-charcoal-500 text-base leading-relaxed font-body">
-                Cambridgeshire Building Services is a professional building company providing high-quality renovation, installation and maintenance services throughout Cambridgeshire. From complete kitchen and bathroom renovations to tiling, flooring, doors, windows, driveways and landscaping, our experienced team delivers exceptional workmanship on every project.
+                Cambridgeshire Building Services is a building company based in Cambridge. We renovate, repair and improve homes across the county, from complete kitchen and bathroom renovations to tiling, flooring, doors, windows, driveways, patios and fencing.
               </p>
               <p className="text-charcoal-500 text-base leading-relaxed font-body">
-                We work with residential and commercial clients, combining traditional craftsmanship with modern techniques to transform properties across the region. No job is too big or too small — we bring the same care and attention to every project.
+                We work for homeowners, landlords and businesses. You deal with one team from the first visit to the finished job, with a clear written quote before anything starts. No job is too big or too small, and small repairs get the same care as a full property renovation.
               </p>
               <div className="flex flex-col sm:flex-row items-start gap-4 pt-4">
                 <Link to="/about" className="btn-outline inline-flex items-center gap-2 font-body">Learn More About Us <ArrowRight size={14} /></Link>
@@ -383,13 +397,14 @@ export function HomePage() {
             From Quote to Completion
           </h2>
           <p className="text-charcoal-400 text-base max-w-xl mx-auto mb-14 font-body leading-relaxed">
-            Our straightforward process ensures every project runs smoothly, from your first enquiry to the final handover.
+            Send us the quote form with a few photos, or ring us to talk it through. We visit, measure up and give you a written quote with no obligation.
           </p>
           <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-white/5 mb-14">
             {steps.map((step, i) => (
               <div key={i} className="bg-charcoal-900 p-6 md:p-8 text-center group hover:bg-charcoal-800 transition-colors duration-500">
                 <step.icon size={20} className="text-charcoal-500 mx-auto mb-3 group-hover:text-gold-400 transition-colors duration-500" />
                 <p className="text-white/70 text-[11px] tracking-widest uppercase font-body font-medium">{step.title}</p>
+                <p className="text-white/50 text-xs leading-relaxed font-body mt-2">{step.desc}</p>
               </div>
             ))}
           </div>
@@ -400,6 +415,26 @@ export function HomePage() {
       </section>
 
 
+      {/* ===== SERVICE AREAS ===== */}
+      <section id="service-areas" className="section-padding bg-cream-50">
+        <div className="max-w-7xl mx-auto px-6 md:px-10 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
+          <div className="space-y-5">
+            <span className="badge-navy">Service Areas</span>
+            <h2 className="text-3xl md:text-4xl font-light font-display tracking-tight leading-tight">Builders Covering Cambridge<br />and All of Cambridgeshire</h2>
+            <p className="text-charcoal-500 text-base leading-relaxed font-body">
+              We are based in Cambridge and work across the county, from terraced streets near the city centre to newer homes in Cambourne and properties out towards the Fens. Recent projects have taken us to Ely, Huntingdon, St Ives, St Neots and Peterborough.
+            </p>
+            <p className="text-charcoal-500 text-base leading-relaxed font-body">
+              Not sure whether we reach you? Call <a href={BUSINESS.phoneHref} className="text-navy-800 font-medium underline underline-offset-4">{BUSINESS.phone}</a> or email <a href={`mailto:${BUSINESS.email}`} className="text-navy-800 font-medium underline underline-offset-4 break-all">{BUSINESS.email}</a> and we will tell you straight away.
+            </p>
+          </div>
+          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 content-center">
+            {SERVICE_AREAS.map((area) => (
+              <li key={area} className="flex items-center gap-2 text-charcoal-600 text-sm font-body"><MapPin size={13} className="text-gold-500 shrink-0" /> {area}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
       {/* ===== JOURNAL ===== */}
       <section ref={journalView.ref} className="section-padding bg-white">
@@ -449,7 +484,7 @@ export function HomePage() {
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <span className="badge-stone">Why Choose Us</span>
             <h2 className="text-3xl md:text-4xl font-light font-display tracking-tight">
-              The Cambridgeshire Difference
+              Why Choose Us as Your Cambridge Builders
             </h2>
             <p className="text-charcoal-700 max-w-md mx-auto font-body text-sm font-medium">
               We combine skilled craftsmanship, quality materials and reliable service to deliver results you can trust.

@@ -102,14 +102,6 @@ export function LoginPage() {
           </form>
         </div>
 
-        {/* Demo Credentials Card */}
-        <div className="bg-cream-50 border border-charcoal-200 card-base p-6 animate-slide-up text-center text-sm">
-          <p className="text-charcoal-500 mb-3 font-medium">Demo Credentials</p>
-          <div className="space-y-2 text-charcoal-700">
-            <p>Email: <span className="font-semibold text-navy-800">admin@example.com</span></p>
-            <p>Password: <span className="font-semibold text-navy-800">password123</span></p>
-          </div>
-        </div>
       </div>
     </div>
   );
